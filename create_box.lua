@@ -109,14 +109,17 @@ local function modifyMetatable(cl)
 		end
 	end
 
+	cl.corner_unpack = function(self, i)
+		return
+<? for j=0,dim-1 do
+	local sep = j < dim-1 and ',' or ''
+?>			(0 ~= (i & <?=1 << j?>)) and self.min.s[<?=j?>] or self.max.s[<?=j?>]<?=sep?>
+<? end
+?>	end
+
 	-- get the i'th corner, i in [0, 2^dim)
 	cl.corner = function(self, i)
-		local v = vectype()
-		for j=0,dim-1 do
-			local side = bit.band(bit.rshift(i, j), 1) == 1
-			v.s[j] = side and self.min.s[j] or self.max.s[j]
-		end
-		return v
+		return vectype(self:corner_unpack(i))
 	end
 
 	cl.contains = function(self, ...)
