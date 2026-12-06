@@ -15,11 +15,50 @@ return function(ctype)
 		-- create the 3type associated with our quat 4type
 		vec3require = 'vec-ffi.vec3'..suffix,
 
--- TODO allow self.references somehow
--- how about a callback to modify cl?
--- but then you need to pass in the whole function environment ...
+--[[
+TODO allow self.references somehow
+how about a callback to modify cl?
+but then you need to pass in the whole function environment ...
+
+TODO naming convention
+- static methods
+- components in vs objects in
+- store in self vs return new object
+--]]
 		classCode = [[
 local vec3 = require '<?=vec3require?>'
+
+-- unpacked multiply for no new allocations
+local function mul_unpack(qx,qy,qz,qw, rx,ry,rz,rw)
+	local a = (qw + qx) * (rw + rx)
+	local b = (qz - qy) * (ry - rz)
+	local c = (qx - qw) * (ry + rz)
+	local d = (qy + qz) * (rx - rw)
+	local e = (qx + qz) * (rx + ry)
+	local f = (qx - qz) * (rx - ry)
+	local g = (qw + qy) * (rw - rz)
+	local h = (qw - qy) * (rw + rz)
+	return
+		a - .5 * ( e + f + g + h),
+		-c + .5 * ( e - f + g - h),
+		-d + .5 * ( e - f - g + h),
+		b + .5 * (-e - f + g + h)
+
+end
+-- store as a static method
+cl.mul_unpack = mul_unpack
+
+-- multiply left & store in self
+cl.mulLTo = function(self, qx, qy, qz, qw)
+	self.x, self.y, self.z, self.w = mul_unpack(qx, qy, qz, qw, self.x, self.y, self.z, self.w)
+	return self
+end
+
+-- multiply right & store in self
+cl.mulRTo = function(self, qx, qy, qz, qw)
+	self.x, self.y, self.z, self.w = mul_unpack(self.x, self.y, self.z, self.w, qx, qy, qz, qw)
+	return self
+end
 
 cl.mul = function(q, r, res)
 	if not res then res = metatype() end
@@ -33,23 +72,9 @@ cl.mul = function(q, r, res)
 		res.y = r * q.y
 		res.z = r * q.z
 		res.w = r * q.w
-		return res
+	else
+		res.x, res.y, res.z, res.w = mul_unpack(q.x, q.y, q.z, q.w, r.x, r.y, r.z, r.w)
 	end
-
-	local a = (q.w + q.x) * (r.w + r.x)
-	local b = (q.z - q.y) * (r.y - r.z)
-	local c = (q.x - q.w) * (r.y + r.z)
-	local d = (q.y + q.z) * (r.x - r.w)
-	local e = (q.x + q.z) * (r.x + r.y)
-	local f = (q.x - q.z) * (r.x - r.y)
-	local g = (q.w + q.y) * (r.w - r.z)
-	local h = (q.w - q.y) * (r.w + r.z)
-
-	res.x = a - .5 * ( e + f + g + h)
-	res.y = -c + .5 * ( e - f + g - h)
-	res.z = -d + .5 * ( e - f - g + h)
-	res.w = b + .5 * (-e - f + g + h)
-
 	return res
 end
 
@@ -85,16 +110,24 @@ cl.toAngleAxis = function(self, res)
 end
 
 -- TODO epsilon-test this?  so no nans?
-cl.fromAngleAxis = function(q, x, y, z, degrees)
+-- TODO no more degrees.
+local function fromAngleAxis_unpack(x,y,z,degrees)
 	local vlen = math.sqrt(x*x + y*y + z*z)
 	local radians = math.rad(degrees)
 	local costh = math.cos(radians / 2)
 	local sinth = math.sin(radians / 2)
 	local vscale = sinth / vlen
-	q.x = x * vscale
-	q.y = y * vscale
-	q.z = z * vscale
-	q.w = costh
+	return
+		x * vscale,
+		y * vscale,
+		z * vscale,
+		costh
+
+end
+cl.fromAngleAxis_unpack = fromAngleAxis_unpack
+
+function cl.fromAngleAxis(q, x, y, z, degrees)
+	q.x, q.y, q.z, q.w = fromAngleAxis_unpack(x, y, z, degrees)
 	return q
 end
 
