@@ -111,7 +111,7 @@ end
 
 -- TODO epsilon-test this?  so no nans?
 -- TODO no more degrees.
-local function fromAngleAxis_unpack(x,y,z,degrees)
+local function fromAngleAxisComp(x,y,z,degrees)
 	local vlen = math.sqrt(x*x + y*y + z*z)
 	local radians = math.rad(degrees)
 	local costh = math.cos(radians / 2)
@@ -124,38 +124,71 @@ local function fromAngleAxis_unpack(x,y,z,degrees)
 		costh
 
 end
-cl.fromAngleAxis_unpack = fromAngleAxis_unpack
+cl.fromAngleAxisComp = fromAngleAxisComp
 
 function cl.fromAngleAxis(q, x, y, z, degrees)
-	q.x, q.y, q.z, q.w = fromAngleAxis_unpack(x, y, z, degrees)
+	q.x, q.y, q.z, q.w = fromAngleAxisComp(x, y, z, degrees)
 	return q
 end
 
+-- axes, component-based
+
+local function xAxisComp(qx, qy, qz, qw)
+	return
+		1 - 2 * (qy * qy + qz * qz),
+		2 * (qx * qy + qz * qw),
+		2 * (qx * qz - qw * qy)
+end
+cl.xAxisComp = xAxisComp
+
+local function yAxisComp(qx, qy, qz, qw)
+	return
+		2 * (qx * qy - qw * qz),
+		1 - 2 * (qx * qx + qz * qz),
+		2 * (qy * qz + qw * qx)
+end
+cl.yAxisComp = yAxisComp
+
+local function zAxisComp(qx, qy, qz, qw)
+	return
+		2 * (qx * qz + qw * qy),
+		2 * (qy * qz - qw * qx),
+		1 - 2 * (qx * qx + qy * qy)
+end
+cl.zAxisComp = zAxisComp
+
+-- axes, on self, returning unpacked values
+
+function cl.xAxisUnpack(q)
+	return xAxisComp(q.x, q.y, q.z, q.w)
+end
+function cl.yAxisUnpack(q)
+	return yAxisComp(q.x, q.y, q.z, q.w)
+end
+function cl.zAxisUnpack(q)
+	return zAxisComp(q.x, q.y, q.z, q.w)
+end
+
+-- axes, returning an object
+
 cl.xAxis = function(q, res)
 	if not res then res = vec3() end
-	res.x = 1 - 2 * (q.y * q.y + q.z * q.z)
-	res.y = 2 * (q.x * q.y + q.z * q.w)
-	res.z = 2 * (q.x * q.z - q.w * q.y)
+	res.x, res.y, res.z = xAxisComp(q.x, q.y, q.z, q.w)
 	return res
 end
-
 cl.yAxis = function(q, res)
 	if not res then res = vec3() end
-	res.x = 2 * (q.x * q.y - q.w * q.z)
-	res.y = 1 - 2 * (q.x * q.x + q.z * q.z)
-	res.z = 2 * (q.y * q.z + q.w * q.x)
+	res.x, res.y, res.z = yAxisComp(q.x, q.y, q.z, q.w)
 	return res
 end
-
 cl.zAxis = function(q, res)
 	if not res then res = vec3() end
-	res.x = 2 * (q.x * q.z + q.w * q.y)
-	res.y = 2 * (q.y * q.z - q.w * q.x)
-	res.z = 1 - 2 * (q.x * q.x + q.y * q.y)
+	res.x, res.y, res.z = zAxisComp(q.x, q.y, q.z, q.w)
 	return res
 end
 
--- TODO instead of a table-of-vec3's, how about a matrix ffi type?
+
+-- TODO instead of a table-of-vec3's, how about a vec3-of-vec3's?
 cl.toMatrix = function(q, mat)
 	if not mat then mat = {} end
 	mat[1] = metatype.xAxis(q, mat[1])

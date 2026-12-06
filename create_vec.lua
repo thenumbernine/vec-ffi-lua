@@ -497,6 +497,7 @@ local function modifyMetatable(cl, vecCType)
 
 	<? -- operations that are per-component or scalar
 	local table = require 'ext.table'
+	local range = require 'ext.range'
 	local op = require 'ext.op'
 
 	local opnames = table{
@@ -551,6 +552,24 @@ local function modifyMetatable(cl, vecCType)
 		return v * -1
 	end
 
+	-- mult-add, in-place-result, input is component
+	-- using .s[], which means vec-of-vec tensors will use vec-assignment
+	cl.madToComp = function(v, s<?
+for i=0,dim-1 do ?>, x<?=i?><? end ?>)
+<? for i=0,dim-1 do
+?>		v.s<?=i?> = v.s<?=i?> + s * x<?=i?>
+<? end
+?>		return v
+	end
+
+	-- mult-add, in-place-result, first arg is obj, second arg is component
+	cl.madObjComp = function(v, a, s<?
+for i=0,dim-1 do?>, b<?=i?><? end ?>)
+<? for i=0,dim-1 do
+?>		v.s<?=i?> = a.s<?=i?> + s * b<?=i?>
+<? end
+?>	end
+
 	cl.map = function(v, m)
 		return metatype(<?=
 			fields:mapi(function(x,i)
@@ -576,7 +595,11 @@ local function modifyMetatable(cl, vecCType)
 		return math.sqrt(a:lenSq())
 	end
 	cl.distance = function(a, b)
-		return (a - b):length()
+		return math.sqrt(<?=
+range(0,dim-1):mapi(function(i)
+	return '(b.s'..i..' - a.s'..i..')^2'
+end):concat' + '
+		?>)
 	end
 
 	cl.dot = function(a,b)
