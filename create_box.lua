@@ -82,6 +82,24 @@ local function modifyMetatable(cl)
 		return self
 	end
 
+	-- stretch to contain a vector provided by components
+	cl.stretchComp = function(self<?
+for i=0,dim-1 do ?>, x<?=i?><? end ?>)
+<? for i=0,dim-1 do
+?>		self.min.s<?=i?> = math.min(self.min.s<?=i?>, x<?=i?>)
+		self.max.s<?=i?> = math.max(self.max.s<?=i?>, x<?=i?>)
+<? end
+?>	return self
+	end
+
+	cl.stretchVec = function(self, v)
+<? for i=0,dim-1 do
+?>		self.min.s<?=i?> = math.min(self.min.s<?=i?>, v.s<?=i?>)
+		self.max.s<?=i?> = math.max(self.max.s<?=i?>, v.s<?=i?>)
+<? end
+?>	return self
+	end
+
 	-- 'v' is a vec3, stretches 'self' to contain 'v'
 	-- TODO same could be done with a box, stretch self's min by b's min, stretch self's max by b's max
 	cl.stretch = function(self, ...)
