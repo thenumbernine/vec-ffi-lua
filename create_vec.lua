@@ -594,12 +594,24 @@ for i=0,dim-1 do?>, b<?=i?><? end ?>)
 	cl.norm = function(a)
 		return math.sqrt(a:lenSq())
 	end
-	cl.distance = function(a, b)
-		return math.sqrt(<?=
+	cl.distSqComp = function(a<?
+for i=0,dim-1 do ?>, b<?=i?><? end ?>)
+		return <?=
+range(0,dim-1):mapi(function(i)
+	return '(b'..i..' - a.s'..i..')^2'
+end):concat' + '
+		?>
+
+	end
+	cl.distSq = function(a, b)
+		return <?=
 range(0,dim-1):mapi(function(i)
 	return '(b.s'..i..' - a.s'..i..')^2'
 end):concat' + '
-		?>)
+		?>
+	end
+	cl.distance = function(a, b)
+		return math.sqrt(cl.distSq(a, b))
 	end
 
 	cl.dot = function(a,b)
