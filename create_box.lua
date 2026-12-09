@@ -82,6 +82,23 @@ local function modifyMetatable(cl)
 		return self
 	end
 
+	-- same as 'clamp' but returns true if changed
+	-- I should've implemented 'clamp' like this to begin with
+	cl.clampChanged = function(self, b)
+		local modified
+		for i=0,dim-1 do
+			if self.min.s[i] < b.min.s[i] then
+				self.min.s[i] = b.min.s[i]
+				modified = true
+			end
+			if self.max.s[i] > b.max.s[i] then
+				self.max.s[i] = b.max.s[i]
+				modified = true
+			end
+		end
+		return modified
+	end
+
 	-- stretch to contain a vector provided by components
 	cl.stretchComp = function(self<?
 for i=0,dim-1 do ?>, x<?=i?><? end ?>)
