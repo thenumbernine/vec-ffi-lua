@@ -52,6 +52,12 @@ local function modifyMetatable(cl)
 		end
 	end
 
+	function cl:set(b)
+		self.min:set(b.min)
+		self.max:set(b.max)
+		return self
+	end
+
 	-- static initializer for empty box
 	cl.empty = function(b)
 		if not b then
