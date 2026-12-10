@@ -163,6 +163,14 @@ for i=0,dim-1 do ?>, x<?=i?><? end ?>)
 		return vectype(self:corner_unpack(i))
 	end
 
+	function cl.containsPtComp(self<?
+for i=0,dim-1 do ?>, x<?=i?><? end ?>)
+<? for i=0,dim-1 do
+?>		if x<?=i?> < self.min.s[i] or self.max.s[i] < x<?=i?> then return false end
+<? end
+?>		return true
+	end
+
 	cl.contains = function(self, ...)
 		local vmin, vmax
 		local n = select('#', ...)
