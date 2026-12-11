@@ -601,7 +601,6 @@ range(0,dim-1):mapi(function(i)
 	return '(b'..i..' - a.s'..i..')^2'
 end):concat' + '
 		?>
-
 	end
 	cl.distSq = function(a, b)
 		return <?=
@@ -614,10 +613,17 @@ end):concat' + '
 		return math.sqrt(cl.distSq(a, b))
 	end
 
+	cl.dotComp = function(a<?
+for i=1,dim do ?>, b<?=i?><? end ?>)
+		return <?=
+fields:mapi(function(x,i) return 'a.'..x..' * b'..i end):concat(' + ')
+?>
+	end
 	cl.dot = function(a,b)
 		return <?=
 fields:mapi(function(x) return 'a.'..x..' * b.'..x end):concat(' + ')
-?>	end
+?>
+	end
 
 	cl.normalize = function(v)
 		return v / v:length()
